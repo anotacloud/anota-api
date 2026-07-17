@@ -1,0 +1,1235 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "anota API",
+    "description": "anota's REST API: create, edit, clone, publish, and delete forms — fields and conditional logic included — manage submissions, register webhooks that push each new submission to your endpoint, and browse templates. Authenticate every request with an API key from your workspace's /api-keys page: `Authorization: Bearer anota_sk_…`. The same keys power the Claude MCP connector at /mcp.",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "https://anota.cloud",
+      "description": "Production"
+    }
+  ],
+  "paths": {
+    "/api/v1/forms": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "List forms",
+        "description": "All forms in the workspace (drafts and published), most recently updated first.",
+        "operationId": "ListForms",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Create a form",
+        "description": "Creates a draft form from a title and a list of field specs. Choice fields need 'options'; matrix fields take 'rows' and 'columns'. Publish it with POST /forms/{id}/publish.",
+        "operationId": "CreateForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Get a form",
+        "description": "The form's full draft structure: pages, fields, types, options, and the public URL.",
+        "operationId": "GetForm",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Rename a form",
+        "operationId": "RenameForm",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Delete a form (move to Trash)",
+        "description": "Soft delete: the form leaves all lists and its public URL stops accepting responses, but submissions are kept and the owner can restore it from the Trash in the app.",
+        "operationId": "DeleteForm",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/fields": {
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Add fields to a form",
+        "description": "Appends fields to the draft's last page.",
+        "operationId": "AddFields",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFieldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/publish": {
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Publish a form",
+        "description": "Snapshots the draft as the live version and makes the public URL fillable.",
+        "operationId": "PublishForm",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/pdf-template": {
+      "put": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Choose the form's PDF template",
+        "description": "Sets which PDF layout renders this form's submission documents (see keys in the builder's PDF picker: classic, letterhead, order, certificate, agreement, compact, summary, report, card).",
+        "operationId": "SetPdfTemplate",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPdfTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/clone": {
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Clone a form",
+        "description": "Copies the form's current draft (fields, logic, PDF template) into a new draft form with a fresh URL. Versions and submissions are not copied; the clone's fields are all editable.",
+        "operationId": "CloneForm",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/fields/{fieldId}": {
+      "patch": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Edit a field",
+        "description": "Replaces a field's definition, keeping its id and position. Only allowed while the form has never been published — after that, existing fields are locked to protect submissions.",
+        "operationId": "EditField",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fieldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditFieldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Delete a field",
+        "description": "Removes a field from the draft. Only allowed while the form has never been published. Logic rules referencing the field have that reference stripped automatically.",
+        "operationId": "DeleteField",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fieldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/logic-rules": {
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Add logic rules",
+        "description": "Appends conditional logic rules (IF conditions with all/any matching, THEN actions: show, hide, skipToPage, calculate, routeEmail) to the draft. Works on published forms' drafts too; publish to make them live.",
+        "operationId": "AddLogicRules",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLogicRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/logic-rules/{ruleId}": {
+      "put": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Edit a logic rule",
+        "description": "Replaces a rule's conditions and actions, keeping its id and position. Rule ids come from GET /forms/{formId}.",
+        "operationId": "EditLogicRule",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ruleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditLogicRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Delete a logic rule",
+        "operationId": "DeleteLogicRule",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ruleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/webhooks": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "List a form's webhooks",
+        "description": "Each row includes the signing secret used to verify deliveries.",
+        "operationId": "ListWebhooks",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Add a webhook",
+        "description": "Every new submission is POSTed as JSON to the URL, signed with X-Anota-Signature: sha256=<HMAC-SHA256 of the raw body, keyed with the returned secret>. Failed deliveries are retried; delivery never blocks the respondent.",
+        "operationId": "AddWebhook",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/webhooks/{webhookId}": {
+      "delete": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Delete a webhook",
+        "operationId": "DeleteWebhook",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "webhookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/submissions": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "List a form's submissions",
+        "description": "Paged, newest first. Optional status filter: New, Read, Flagged, or Spam.",
+        "operationId": "ListSubmissions",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "New",
+                "Read",
+                "Flagged",
+                "Spam"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Create a submission",
+        "description": "Submits answers to a published form via the API (kiosks, migrations, backends). Answers are validated exactly like a respondent's; notifications and webhooks fire normally.",
+        "operationId": "CreateSubmission",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubmissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submissionId}": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Get one submission",
+        "description": "Question/answer pairs rendered against the form version the respondent answered.",
+        "operationId": "GetSubmission",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Delete a submission",
+        "description": "Permanent: removes the submission and its uploaded files, releasing their storage. Cannot be undone.",
+        "operationId": "DeleteSubmission",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submissionId}/status": {
+      "patch": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Set a submission's status",
+        "description": "Marks the submission New, Read, Flagged, or Spam. Answers are never modified.",
+        "operationId": "SetSubmissionStatus",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSubmissionStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/{formId}/stats": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Submission statistics",
+        "description": "Totals, per-status counts, and a 7-day daily series.",
+        "operationId": "SubmissionStats",
+        "parameters": [
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/templates": {
+      "get": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "List gallery templates",
+        "description": "The built-in template gallery in the given language (es, en, or pt).",
+        "operationId": "ListTemplates",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "es",
+                "en",
+                "pt"
+              ],
+              "type": "string",
+              "default": "es"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/forms/from-template/{templateId}": {
+      "post": {
+        "tags": [
+          "anota API"
+        ],
+        "summary": "Create a form from a template",
+        "description": "Copies a gallery template into the workspace as a new draft form.",
+        "operationId": "CreateFormFromTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddFieldsRequest": {
+        "required": [
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldSpec"
+            }
+          }
+        },
+        "example": {
+          "fields": [
+            {
+              "type": "phone",
+              "label": "Phone number"
+            }
+          ]
+        }
+      },
+      "AddLogicRulesRequest": {
+        "required": [
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicRuleSpec"
+            }
+          }
+        },
+        "example": {
+          "rules": [
+            {
+              "match": "all",
+              "if": [
+                {
+                  "fieldId": "f_topic",
+                  "operator": "equals",
+                  "value": "Support"
+                }
+              ],
+              "then": [
+                {
+                  "action": "show",
+                  "targetId": "f_orderNumber"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "AddWebhookRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "url": "https://example.com/hooks/anota"
+        }
+      },
+      "ConditionSpec": {
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "description": "Id of the field this condition inspects, from get_form."
+          },
+          "operator": {
+            "type": "string",
+            "description": "Comparison operator. One of: equals, notEquals, contains, notContains, startsWith, endsWith, isEmpty, isNotEmpty, greaterThan, lessThan."
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Value to compare against. Ignored for isEmpty/isNotEmpty."
+          }
+        }
+      },
+      "CreateFormRequest": {
+        "required": [
+          "title",
+          "fields",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldSpec"
+            }
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "example": {
+          "title": "Contact us",
+          "description": "A short contact form for questions, sales, and support.",
+          "fields": [
+            {
+              "type": "fullName",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "type": "email",
+              "label": "Email address",
+              "required": true
+            },
+            {
+              "type": "dropdown",
+              "label": "What can we help with?",
+              "required": true,
+              "options": [
+                "General question",
+                "Sales",
+                "Support"
+              ]
+            },
+            {
+              "type": "textarea",
+              "label": "Message",
+              "required": true
+            }
+          ]
+        }
+      },
+      "CreateSubmissionRequest": {
+        "required": [
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object"
+          }
+        },
+        "example": {
+          "answers": {
+            "f_a1b2c3": "Ana Pérez"
+          }
+        }
+      },
+      "EditFieldRequest": {
+        "required": [
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/FieldSpec"
+          }
+        },
+        "example": {
+          "field": {
+            "type": "dropdown",
+            "label": "What can we help with?",
+            "required": true,
+            "options": [
+              "General question",
+              "Sales",
+              "Support",
+              "Billing"
+            ]
+          }
+        }
+      },
+      "EditLogicRuleRequest": {
+        "required": [
+          "rule"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/LogicRuleSpec"
+          }
+        },
+        "example": {
+          "rule": {
+            "match": "all",
+            "if": [
+              {
+                "fieldId": "f_topic",
+                "operator": "equals",
+                "value": "Support"
+              }
+            ],
+            "then": [
+              {
+                "action": "show",
+                "targetId": "f_orderNumber"
+              }
+            ]
+          }
+        }
+      },
+      "FieldSpec": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Field type. One of: text, textarea, email, phone, number, spinner, fullName, address, date, time, appointment, dropdown, radio, checkbox, rating, scale, matrix, fileUpload, signature, products, heading, paragraph, image, divider, section."
+          },
+          "label": {
+            "type": "string",
+            "description": "The question or label shown to the respondent. Required for input fields. For paragraph fields this becomes the paragraph text."
+          },
+          "required": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the respondent must answer this field. Defaults to false."
+          },
+          "placeholder": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Placeholder text shown inside the empty input."
+          },
+          "helpText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Short help text shown under the field."
+          },
+          "width": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Column span on a 12-column grid: 12 = full width (default), 6 = half, 4 = third, 3 = quarter. Side-by-side fields must share a row's 12 columns.",
+            "format": "int32"
+          },
+          "options": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Choice labels for dropdown, radio, and checkbox fields (at least one). Stable answer keys are derived automatically."
+          },
+          "rows": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Matrix fields only: one label per question row."
+          },
+          "columns": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Matrix fields only: one label per answer column."
+          }
+        }
+      },
+      "LogicActionSpec": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Action to take when the rule's conditions match. One of: show, hide, skipToPage, calculate, routeEmail."
+          },
+          "targetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Field id (show/hide/calculate) or page id (skipToPage) this action targets. Not used by routeEmail."
+          },
+          "formula": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Arithmetic expression for calculate actions, e.g. \"{f_qty} * 25 + {f_fee}\". Field ids inside {..} resolve to that field's numeric answer."
+          },
+          "emailTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Recipient email address for routeEmail actions."
+          }
+        }
+      },
+      "LogicRuleSpec": {
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "How the conditions combine: \"all\" (every condition must match) or \"any\" (at least one must match). Defaults to \"all\"."
+          },
+          "if": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConditionSpec"
+            },
+            "description": "Conditions that trigger this rule (at least one required)."
+          },
+          "then": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogicActionSpec"
+            },
+            "description": "Actions to take when the conditions match (at least one required)."
+          }
+        }
+      },
+      "RenameFormRequest": {
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "title": "Updated form title"
+        }
+      },
+      "SetPdfTemplateRequest": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "enum": [
+              "classic",
+              "letterhead",
+              "order",
+              "certificate",
+              "agreement",
+              "compact",
+              "summary",
+              "report",
+              "card"
+            ],
+            "type": "string"
+          }
+        },
+        "example": {
+          "key": "classic"
+        }
+      },
+      "SetSubmissionStatusRequest": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "New",
+              "Read",
+              "Flagged",
+              "Spam"
+            ],
+            "type": "string"
+          }
+        },
+        "example": {
+          "status": "Read"
+        }
+      }
+    },
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "http",
+        "description": "anota API key (create one at /api-keys).",
+        "scheme": "bearer",
+        "bearerFormat": "anota_sk_…"
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "anota API"
+    }
+  ]
+}
